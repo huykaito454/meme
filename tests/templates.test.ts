@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import { PEOPLE } from "@/lib/people";
 import { getTemplate, imageSrc, ogSrc, TEMPLATES, thumbSrc } from "@/lib/templates";
 
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -22,12 +23,12 @@ describe("template config", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("has equally sized Gia and Quang Anh collections", () => {
-    const gia = TEMPLATES.filter((template) => template.person === "gia");
-    const quangAnh = TEMPLATES.filter((template) => template.person === "quang-anh");
+  it("has equally sized collections for all registered people", () => {
+    const counts = PEOPLE.map(({ id }) => TEMPLATES.filter(({ person }) => person === id).length);
 
-    expect(gia.length).toBeGreaterThan(0);
-    expect(quangAnh).toHaveLength(gia.length);
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(new Set(counts).size).toBe(1);
+    expect(counts.reduce((total, count) => total + count, 0)).toBe(TEMPLATES.length);
   });
 
   describe.each(TEMPLATES.map((t) => [t.id, t] as const))("%s", (_id, tpl) => {

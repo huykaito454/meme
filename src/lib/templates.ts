@@ -1,4 +1,6 @@
+import duyImages from "./duy-images.json";
 import { FAMOUS_TEMPLATES } from "./famous-templates";
+import type { PersonId } from "./people";
 import quangAnhImages from "./quang-anh-images.json";
 import type { TemplateDef } from "./types";
 
@@ -1265,9 +1267,7 @@ const GIA_TEMPLATES: TemplateDef[] = [
   ...FAMOUS_TEMPLATES,
 ];
 
-const quangAnhSizes: Record<string, { width: number; height: number } | undefined> = quangAnhImages;
-
-const QUANG_ANH_EXCLUSIVE_TEMPLATES: Omit<TemplateDef, "width" | "height">[] = [
+const ALTERNATIVE_TEMPLATES: Omit<TemplateDef, "width" | "height">[] = [
   {
     id: "dramatic-chipmunk",
     name: "Sóc chuột quay ngoắt",
@@ -1314,16 +1314,47 @@ const QUANG_ANH_EXCLUSIVE_TEMPLATES: Omit<TemplateDef, "width" | "height">[] = [
       ["Một câu trả lời đáng được gật đầu"],
     ],
   },
+  {
+    id: "sidewalk-confidence",
+    name: "Đứng tạo dáng đầy tự tin",
+    fields: [
+      {
+        id: "caption",
+        label: "Chữ dưới ảnh",
+        box: { x: 0.06, y: 0.82, w: 0.88, h: 0.15 },
+        style: "outline",
+        align: "center",
+        placeholder: "Chuyện này cứ để tôi lo",
+        maxFontSize: 0.065,
+      },
+    ],
+    suggestions: [
+      ["Chuyện này cứ để tôi lo"],
+      ["Mặc đẹp chỉ để đi mua bánh mì"],
+      ["Lần đầu tìm đúng đường mà không cần bản đồ"],
+      ["Tới sớm năm phút, đứng đợi cả nhóm"],
+      ["Tôi sau khi tự lắp xong cái kệ"],
+      ["Chỉ bấm một lần mà máy chạy luôn"],
+    ],
+  },
 ];
+
+function personTemplates(
+  person: Exclude<PersonId, "gia">,
+  sizes: Record<string, Pick<TemplateDef, "width" | "height"> | undefined>,
+): TemplateDef[] {
+  return [...GIA_TEMPLATES, ...ALTERNATIVE_TEMPLATES].flatMap((template): TemplateDef[] => {
+    const size = sizes[template.id];
+    if (!size) return [];
+
+    return [{ ...template, ...size, id: `${person}-${template.id}`, person }];
+  });
+}
 
 export const TEMPLATES: TemplateDef[] = [
   ...GIA_TEMPLATES.map((template): TemplateDef => ({ ...template, person: "gia" })),
-  ...[...GIA_TEMPLATES, ...QUANG_ANH_EXCLUSIVE_TEMPLATES].flatMap((template): TemplateDef[] => {
-    const size = quangAnhSizes[template.id];
-    if (!size) return [];
-
-    return [{ ...template, ...size, id: `quang-anh-${template.id}`, person: "quang-anh" }];
-  }),
+  ...personTemplates("quang-anh", quangAnhImages),
+  ...personTemplates("duy", duyImages),
 ];
 
 export function getTemplate(id: string): TemplateDef | undefined {

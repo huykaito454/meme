@@ -1,23 +1,31 @@
-import { mkdtemp, stat } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildImages } from "../scripts/build-images.mjs";
 
 describe("buildImages", () => {
+  const fixtureIds = ["distracted-boyfriend", "this-is-fine", "two-buttons"];
+  let workspace: string;
   let out: string;
   let ids: string[];
 
   beforeAll(async () => {
-    out = await mkdtemp(join(tmpdir(), "meme-img-"));
-    ids = await buildImages("templates", out);
-  }, 60_000);
+    workspace = await mkdtemp(join(tmpdir(), "meme-img-"));
+    const src = join(workspace, "templates");
+    out = join(workspace, "out");
+    await mkdir(src);
+    await Promise.all(fixtureIds.map((id) => copyFile(join("templates", `${id}.png`), join(src, `${id}.png`))));
+    ids = await buildImages(src, out);
+  });
+
+  afterAll(async () => {
+    if (workspace) await rm(workspace, { recursive: true, force: true });
+  });
 
   it("produces one entry per PNG template", () => {
-    expect(ids).toEqual(
-      expect.arrayContaining(["two-buttons", "this-is-fine", "distracted-boyfriend"]),
-    );
+    expect(ids).toEqual(fixtureIds);
   });
 
   it("keeps the full-size WebP at the original dimensions", async () => {
