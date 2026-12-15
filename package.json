@@ -1,0 +1,33 @@
+{
+  "name": "meme-creator",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "images": "node scripts/build-images.mjs",
+    "predev": "npm run images",
+    "dev": "next dev",
+    "prebuild": "npm run images",
+    "build": "next build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "lucide-react": "^1.92.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "sharp": "^0.35.6",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
