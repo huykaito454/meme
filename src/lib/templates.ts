@@ -1236,6 +1236,31 @@ export const TEMPLATES: TemplateDef[] = [
       ["Bạn được thêm việc, bạn cũng vậy!"],
     ],
   },
+  {
+    id: "beach-despair",
+    name: "Gục ngã trên bãi biển",
+    width: 1860,
+    height: 845,
+    fields: [
+      {
+        id: "caption",
+        label: "Chữ dưới ảnh",
+        box: { x: 0.31, y: 0.89, w: 0.64, h: 0.09 },
+        style: "outline",
+        align: "center",
+        placeholder: "Khi quên bấm lưu…",
+        maxFontSize: 0.049,
+      },
+    ],
+    suggestions: [
+      ["Khi quên bấm lưu…"],
+      ["Vừa nhớ ra mai là thứ Hai"],
+      ["Lội mưa tới quán thì quán đóng cửa"],
+      ["Tôi khi thấy còn một deadline nữa"],
+      ["Tập cuối kết đúng đoạn hay nhất"],
+      ["Khi người ta bảo hết món mình thích"],
+    ],
+  },
 ];
 
 export function getTemplate(id: string): TemplateDef | undefined {
