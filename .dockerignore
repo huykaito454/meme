@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+public/templates
+.git
+.superpowers
+.claude
+Dockerfile
+*.log
