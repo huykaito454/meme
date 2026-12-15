@@ -1,3 +1,4 @@
+import { FAMOUS_TEMPLATES } from "./famous-templates";
 import type { TemplateDef } from "./types";
 
 /**
@@ -1261,6 +1262,7 @@ export const TEMPLATES: TemplateDef[] = [
       ["Khi người ta bảo hết món mình thích"],
     ],
   },
+  ...FAMOUS_TEMPLATES,
 ];
 
 export function getTemplate(id: string): TemplateDef | undefined {
