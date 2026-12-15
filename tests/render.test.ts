@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { initialFields } from "@/lib/fields";
+import { drawMeme } from "@/lib/render";
+import { getTemplate } from "@/lib/templates";
+import type { FieldState, TemplateDef } from "@/lib/types";
+
+type Call = { op: string; args: unknown[] };
+const seg = new Intl.Segmenter("vi", { granularity: "grapheme" });
+
+/** A stand-in 2D context that records the drawing calls. */
+function fakeCtx() {
+  const calls: Call[] = [];
+  const rec = (op: string) => (...args: unknown[]) => void calls.push({ op, args });
+  const ctx = {
+    font: "10px sans-serif",
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineJoin: "miter",
+    textAlign: "start",
+    textBaseline: "alphabetic",
+    measureText(text: string) {
+      const size = parseFloat(this.font);
+      return { width: [...seg.segment(text)].length * size * 0.5 };
+    },
+    drawImage: rec("drawImage"),
+    save: rec("save"),
+    restore: rec("restore"),
+    beginPath: rec("beginPath"),
+    rect: rec("rect"),
+    clip: rec("clip"),
+    fillText: rec("fillText"),
+    strokeText: rec("strokeText"),
+  };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
+}
+
+function draw(tpl: TemplateDef, fields: FieldState[], scale: number) {
+  const { ctx, calls } = fakeCtx();
+  drawMeme(ctx, {} as CanvasImageSource, tpl, fields, scale);
+  return calls;
+}
+
+const fine = getTemplate("this-is-fine")!;
+const withText = (tpl: TemplateDef, ...texts: string[]) =>
+  initialFields(tpl).map((f, i) => ({ ...f, text: texts[i] ?? "" }));
+
+describe("drawMeme", () => {
+  it("draws the image covering the whole canvas", () => {
+    const [first] = draw(fine, withText(fine), 0.5);
+    expect(first.op).toBe("drawImage");
+    expect(first.args.slice(1)).toEqual([0, 0, 1254 * 0.5, 1254 * 0.5]);
+  });
+
+  it("draws nothing for empty fields", () => {
+    expect(draw(fine, withText(fine, "  "), 1).some((c) => c.op === "fillText")).toBe(false);
+  });
+
+  it("upper-cases Vietnamese text and keeps it inside its box", () => {
+    const fills = draw(fine, withText(fine, "ổn mà"), 0.5).filter((c) => c.op === "fillText");
+    expect(fills.map((c) => c.args[0])).toEqual(["ỔN MÀ"]);
+    const x = fills[0].args[1] as number;
+    expect(x).toBeGreaterThanOrEqual(0.5 * 1254 * 0.5);
+    expect(x).toBeLessThanOrEqual(0.92 * 1254 * 0.5);
+  });
+
+  it("scales every text position with the canvas so preview matches export", () => {
+    const tpl = getTemplate("distracted-boyfriend")!;
+    const fields = withText(tpl, "Framework mới ra", "Lập trình viên", "Code đang chạy ổn định");
+    const at = (scale: number) =>
+      draw(tpl, fields, scale).filter((c) => c.op === "fillText").map((c) => c.args as [string, number, number]);
+    const full = at(1);
+    const half = at(0.5);
+    expect(half.map((c) => c[0])).toEqual(full.map((c) => c[0]));
+    half.forEach(([, x, y], i) => {
+      expect(Math.abs(x - full[i][1] / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(y - full[i][2] / 2)).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it("outlines outline-style text before filling it", () => {
+    const tpl = getTemplate("two-buttons")!;
+    const ops = draw(tpl, withText(tpl, "", "", "Tôi"), 1).map((c) => c.op);
+    const stroke = ops.indexOf("strokeText");
+    expect(stroke).toBeGreaterThan(-1);
+    expect(stroke).toBeLessThan(ops.indexOf("fillText"));
+  });
+
+  it("does not outline plain-style text", () => {
+    expect(draw(fine, withText(fine, "ổn"), 1).some((c) => c.op === "strokeText")).toBe(false);
+  });
+
+  it("clips each field with text to its box", () => {
+    const tpl = getTemplate("two-buttons")!;
+    const ops = draw(tpl, withText(tpl, "A", "B", ""), 1).map((c) => c.op);
+    for (const op of ["save", "clip", "restore"]) {
+      expect(ops.filter((o) => o === op)).toHaveLength(2);
+    }
+  });
+});
