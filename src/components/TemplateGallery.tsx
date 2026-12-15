@@ -1,16 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PEOPLE, type PersonId } from "@/lib/people";
 import { TEMPLATES } from "@/lib/templates";
 import type { TemplateDef } from "@/lib/types";
 import { Editor } from "./Editor";
 import { TemplateCard } from "./TemplateCard";
 
+const peopleWithTemplates = PEOPLE.filter(({ id }) => TEMPLATES.some((template) => template.person === id));
+
 export function TemplateGallery() {
+  const [person, setPerson] = useState<PersonId | null>(null);
   const [selected, setSelected] = useState<TemplateDef | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLAnchorElement>(null);
   const startedOnBackdrop = useRef(false);
+  const visibleTemplates = person ? TEMPLATES.filter((template) => template.person === person) : TEMPLATES;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -28,8 +33,18 @@ export function TemplateGallery() {
 
   return (
     <>
+      <div className="template-filters" role="group" aria-label="Lọc theo người">
+        <button type="button" aria-pressed={person === null} onClick={() => setPerson(null)}>
+          Tất cả
+        </button>
+        {peopleWithTemplates.map(({ id, name }) => (
+          <button key={id} type="button" aria-pressed={person === id} onClick={() => setPerson(id)}>
+            {name}
+          </button>
+        ))}
+      </div>
       <ul className="grid" aria-label="Ảnh meme">
-        {TEMPLATES.map((tpl, i) => (
+        {visibleTemplates.map((tpl, i) => (
           <li key={tpl.id}>
             <TemplateCard
               tpl={tpl}

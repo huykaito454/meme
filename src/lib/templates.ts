@@ -1,11 +1,11 @@
 import { FAMOUS_TEMPLATES } from "./famous-templates";
+import quangAnhImages from "./quang-anh-images.json";
 import type { TemplateDef } from "./types";
 
 /**
- * Every meme template. To add one: drop `<id>.png` into `templates/`
- * and add an entry here. Boxes are ratios (0–1) of the image.
+ * Meme templates based on Gia's portrait. Boxes are ratios (0–1) of the image.
  */
-export const TEMPLATES: TemplateDef[] = [
+const GIA_TEMPLATES: TemplateDef[] = [
   {
     id: "this-is-fine",
     name: "Mọi thứ vẫn ổn",
@@ -1263,6 +1263,67 @@ export const TEMPLATES: TemplateDef[] = [
     ],
   },
   ...FAMOUS_TEMPLATES,
+];
+
+const quangAnhSizes: Record<string, { width: number; height: number } | undefined> = quangAnhImages;
+
+const QUANG_ANH_EXCLUSIVE_TEMPLATES: Omit<TemplateDef, "width" | "height">[] = [
+  {
+    id: "dramatic-chipmunk",
+    name: "Sóc chuột quay ngoắt",
+    fields: [
+      {
+        id: "caption",
+        label: "Chữ dưới ảnh",
+        box: { x: 0.06, y: 0.82, w: 0.88, h: 0.15 },
+        style: "outline",
+        align: "center",
+        placeholder: "Ủa, ai vừa nhắc tên tôi?",
+        maxFontSize: 0.065,
+      },
+    ],
+    suggestions: [
+      ["Ủa, ai vừa nhắc tên tôi?"],
+      ["Khi nghe có đồ ăn miễn phí"],
+      ["Vừa nhớ ra nồi cơm chưa bật"],
+      ["Ai nói sáng mai có kiểm tra?"],
+      ["Tôi khi nghe máy in chạy được"],
+      ["Khoan, hôm nay tới lượt mình à?"],
+    ],
+  },
+  {
+    id: "jack-nicholson-nod",
+    name: "Jack gật đầu tán thưởng",
+    fields: [
+      {
+        id: "caption",
+        label: "Chữ dưới ảnh",
+        box: { x: 0.06, y: 0.82, w: 0.88, h: 0.15 },
+        style: "outline",
+        align: "center",
+        placeholder: "Chuẩn, chốt vậy đi",
+        maxFontSize: 0.065,
+      },
+    ],
+    suggestions: [
+      ["Chuẩn, chốt vậy đi"],
+      ["Khi người kia cũng muốn gọi thêm món"],
+      ["Bạn đã lưu file trước khi tắt máy"],
+      ["Đúng ý tôi, khỏi phải giải thích"],
+      ["Quán quen nay có bàn trống"],
+      ["Một câu trả lời đáng được gật đầu"],
+    ],
+  },
+];
+
+export const TEMPLATES: TemplateDef[] = [
+  ...GIA_TEMPLATES.map((template): TemplateDef => ({ ...template, person: "gia" })),
+  ...[...GIA_TEMPLATES, ...QUANG_ANH_EXCLUSIVE_TEMPLATES].flatMap((template): TemplateDef[] => {
+    const size = quangAnhSizes[template.id];
+    if (!size) return [];
+
+    return [{ ...template, ...size, id: `quang-anh-${template.id}`, person: "quang-anh" }];
+  }),
 ];
 
 export function getTemplate(id: string): TemplateDef | undefined {

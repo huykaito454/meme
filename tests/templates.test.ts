@@ -22,6 +22,14 @@ describe("template config", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("has equally sized Gia and Quang Anh collections", () => {
+    const gia = TEMPLATES.filter((template) => template.person === "gia");
+    const quangAnh = TEMPLATES.filter((template) => template.person === "quang-anh");
+
+    expect(gia.length).toBeGreaterThan(0);
+    expect(quangAnh).toHaveLength(gia.length);
+  });
+
   describe.each(TEMPLATES.map((t) => [t.id, t] as const))("%s", (_id, tpl) => {
     it("keeps every text box inside the image", () => {
       for (const { box } of tpl.fields) {

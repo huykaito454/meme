@@ -1,3 +1,5 @@
+import type { PersonId } from "./people";
+
 export type TextStyle = "outline" | "plain";
 export type Align = "left" | "center" | "right";
 
@@ -23,6 +25,7 @@ export interface FieldDef {
 export interface TemplateDef {
   id: string;
   name: string;
+  person?: PersonId;
   width: number;
   height: number;
   fields: FieldDef[];
