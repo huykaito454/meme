@@ -1,5 +1,12 @@
 import { toPixels } from "./geometry";
-import { innerBox, layoutText, MIN_FONT_RATIO, STROKE_RATIO } from "./layout";
+import {
+  blockHeight,
+  FONT_ASCENT,
+  innerBox,
+  layoutText,
+  MIN_FONT_RATIO,
+  STROKE_RATIO,
+} from "./layout";
 import type { FieldState, TemplateDef } from "./types";
 
 export const MEME_FONT = '"Anton"';
@@ -45,7 +52,8 @@ export function drawMeme(
         : field.align === "right"
           ? box.x + box.w - inner.pad
           : box.x + box.w / 2;
-    const blockTop = box.y + (box.h - layout.lines.length * layout.lineHeight) / 2;
+    const blockTop = box.y + (box.h - blockHeight(layout.lines.length, layout.fontSize)) / 2;
+    const firstBaseline = blockTop + FONT_ASCENT * layout.fontSize;
 
     ctx.save();
     ctx.beginPath();
@@ -53,13 +61,13 @@ export function drawMeme(
     ctx.clip();
     ctx.font = fontAt(layout.fontSize);
     ctx.textAlign = field.align;
-    ctx.textBaseline = "middle";
+    ctx.textBaseline = "alphabetic";
     ctx.lineJoin = "round";
     ctx.lineWidth = layout.fontSize * STROKE_RATIO;
     ctx.strokeStyle = "#000000";
     ctx.fillStyle = field.color;
     layout.lines.forEach((line, i) => {
-      const y = blockTop + (i + 0.5) * layout.lineHeight;
+      const y = firstBaseline + i * layout.lineHeight;
       if (field.style === "outline") ctx.strokeText(line, x, y);
       ctx.fillText(line, x, y);
     });

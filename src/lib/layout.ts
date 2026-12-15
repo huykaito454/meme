@@ -2,8 +2,15 @@ import type { LayoutResult } from "./types";
 
 /** Smallest font size, as a ratio of the image width. */
 export const MIN_FONT_RATIO = 0.02;
-/** Line height as a multiple of the font size (room for stacked Vietnamese marks). */
-export const LINE_HEIGHT = 1.2;
+/** Baseline-to-baseline distance as a multiple of the font size. */
+export const LINE_HEIGHT = 1.3;
+/**
+ * Anton's extent above and below the baseline, as a multiple of the font size,
+ * measured on the tallest Vietnamese capitals: stacked marks (Ổ) reach 1.17,
+ * marks below (Ỵ) reach 0.24. Caps alone are 0.86 tall.
+ */
+export const FONT_ASCENT = 1.17;
+export const FONT_DESCENT = 0.24;
 /** Inner padding of a box, as a ratio of the box height. */
 export const PADDING_RATIO = 0.06;
 /** Outline thickness as a ratio of the font size. */
@@ -18,6 +25,12 @@ export interface LayoutOptions {
 }
 
 const segmenter = new Intl.Segmenter("vi", { granularity: "grapheme" });
+
+/** Height of an n-line block, from the top of the first line's marks to the bottom of the last's. */
+export function blockHeight(lines: number, fontSize: number): number {
+  if (lines <= 0) return 0;
+  return ((lines - 1) * LINE_HEIGHT + FONT_ASCENT + FONT_DESCENT) * fontSize;
+}
 
 export function innerBox(boxW: number, boxH: number) {
   const pad = PADDING_RATIO * boxH;
@@ -90,7 +103,7 @@ export function layoutText(
   while (size > min) {
     const lines = wrap(text, size, inner.w, measure);
     const fitsWidth = lines.every((l) => measure(l, size) <= inner.w);
-    if (fitsWidth && lines.length * size * LINE_HEIGHT <= inner.h) return result(size, lines);
+    if (fitsWidth && blockHeight(lines.length, size) <= inner.h) return result(size, lines);
     size = Math.max(min, Math.ceil(size) - 1);
   }
   return result(min, wrap(text, min, inner.w, measure));

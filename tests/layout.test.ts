@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { innerBox, LINE_HEIGHT, layoutText } from "@/lib/layout";
+import { blockHeight, FONT_ASCENT, FONT_DESCENT, innerBox, LINE_HEIGHT, layoutText } from "@/lib/layout";
 
 const seg = new Intl.Segmenter("vi", { granularity: "grapheme" });
 const graphemes = (s: string) => [...seg.segment(s)].length;
@@ -30,7 +30,18 @@ describe("layoutText", () => {
     const { r, inner } = expectFits("MỘT CÂU RẤT DÀI ĐỂ THỬ XEM CHỮ CÓ TỰ XUỐNG DÒNG KHÔNG", 200, 120);
     expect(r.fontSize).toBeLessThan(40);
     expect(r.lines.length).toBeGreaterThan(1);
-    expect(r.lines.length * r.lineHeight).toBeLessThanOrEqual(inner.h + 1e-9);
+    expect(blockHeight(r.lines.length, r.fontSize)).toBeLessThanOrEqual(inner.h + 1e-9);
+  });
+
+  it("measures a text block from the top of stacked marks to the bottom of marks below", () => {
+    expect(blockHeight(1, 100)).toBeCloseTo((FONT_ASCENT + FONT_DESCENT) * 100);
+    expect(blockHeight(3, 100)).toBeCloseTo((2 * LINE_HEIGHT + FONT_ASCENT + FONT_DESCENT) * 100);
+  });
+
+  it("shrinks a single line until its stacked marks fit the box height", () => {
+    const r = layoutText("Ổ", 1000, 60, opts);
+    expect(blockHeight(1, r.fontSize)).toBeLessThanOrEqual(innerBox(1000, 60).h + 1e-9);
+    expect(r.fontSize).toBeLessThan(40);
   });
 
   it("keeps the user's own line breaks", () => {

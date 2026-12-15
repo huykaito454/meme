@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { initialFields } from "@/lib/fields";
+import { FONT_ASCENT, FONT_DESCENT } from "@/lib/layout";
 import { drawMeme } from "@/lib/render";
 import { getTemplate } from "@/lib/templates";
 import type { FieldState, TemplateDef } from "@/lib/types";
@@ -29,7 +30,9 @@ function fakeCtx() {
     beginPath: rec("beginPath"),
     rect: rec("rect"),
     clip: rec("clip"),
-    fillText: rec("fillText"),
+    fillText(...args: unknown[]) {
+      calls.push({ op: "fillText", args: [...args, parseFloat(this.font), this.textBaseline] });
+    },
     strokeText: rec("strokeText"),
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
@@ -96,5 +99,17 @@ describe("drawMeme", () => {
     for (const op of ["save", "clip", "restore"]) {
       expect(ops.filter((o) => o === op)).toHaveLength(2);
     }
+  });
+
+  it("keeps stacked Vietnamese marks on the first line inside the box", () => {
+    const tpl = getTemplate("two-buttons")!;
+    const fills = draw(tpl, withText(tpl, "ỔN ỮẪ\nNGỪỴ"), 1).filter((c) => c.op === "fillText");
+    const top = 0.235 * tpl.height;
+    const bottom = (0.235 + 0.115) * tpl.height;
+    expect(fills).toHaveLength(2);
+    for (const c of fills) expect(c.args[4]).toBe("alphabetic");
+    const [first, last] = [fills[0].args, fills[1].args];
+    expect((first[2] as number) - FONT_ASCENT * (first[3] as number)).toBeGreaterThanOrEqual(top - 0.5);
+    expect((last[2] as number) + FONT_DESCENT * (last[3] as number)).toBeLessThanOrEqual(bottom + 0.5);
   });
 });
