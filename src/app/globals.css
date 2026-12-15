@@ -435,3 +435,118 @@ a {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
+
+/* ---------- Export ---------- */
+.export-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 12px clamp(12px, 3vw, 32px) calc(12px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--line);
+  background: var(--paper);
+}
+
+.export-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.export-buttons .btn {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.export-busy {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 900px) {
+  .export-bar {
+    position: static;
+    margin-top: 20px;
+    padding: 0;
+    border-top: 0;
+    background: none;
+  }
+}
+
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 30;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+
+@media (min-width: 900px) {
+  .toast-region {
+    bottom: 32px;
+  }
+}
+
+.toast {
+  padding: 12px 18px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 4px 4px 0 var(--accent);
+  animation: toast-in 220ms ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(20, 20, 20, 0.94);
+  color: #fff;
+}
+
+.overlay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.overlay-head p {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+
+.overlay-img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  -webkit-touch-callout: default;
+}
+
+.overlay-note {
+  margin: 0;
+  color: #d8d2c6;
+  font-size: 0.9375rem;
+  text-align: center;
+}

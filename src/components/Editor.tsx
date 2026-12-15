@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { initialFields } from "@/lib/fields";
 import { getTemplate, imageSrc } from "@/lib/templates";
 import type { Box, FieldState } from "@/lib/types";
+import { ExportBar } from "./ExportBar";
 import { FieldPanel } from "./FieldPanel";
 import { MemePreview } from "./MemePreview";
 
@@ -82,6 +83,7 @@ export function Editor({ id }: { id: string }) {
               inputs.current[fieldId] = el;
             }}
           />
+          <ExportBar tpl={tpl} img={img} fields={fields} />
         </aside>
       </main>
     </div>
