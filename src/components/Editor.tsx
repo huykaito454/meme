@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { initialFields } from "@/lib/fields";
@@ -10,8 +10,9 @@ import { ExportBar } from "./ExportBar";
 import { FieldPanel } from "./FieldPanel";
 import { MemePreview } from "./MemePreview";
 
-export function Editor({ id }: { id: string }) {
+export function Editor({ id, onClose }: { id: string; onClose?: () => void }) {
   const tpl = getTemplate(id)!;
+  const Content = onClose ? "div" : "main";
   const [fields, setFields] = useState<FieldState[]>(() => initialFields(tpl));
   const [selectedId, setSelectedId] = useState(tpl.fields[0].id);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -44,16 +45,27 @@ export function Editor({ id }: { id: string }) {
   return (
     <div className="editor">
       <header className="editor-bar">
-        <Link href="/" className="logo editor-logo" aria-label="meme. — trang chủ">
-          meme.
-        </Link>
-        <Link href="/" className="btn btn-quiet">
-          <ArrowLeft size={18} aria-hidden="true" />
-          Chọn ảnh khác
-        </Link>
+        {onClose ? (
+          <>
+            <h2 id="editor-dialog-title" className="panel-title">{tpl.name}</h2>
+            <button type="button" className="btn editor-close" aria-label="Đóng trình chỉnh sửa" onClick={onClose}>
+              <X size={22} aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <>
+            <Link href="/" className="logo editor-logo" aria-label="meme. — trang chủ">
+              meme.
+            </Link>
+            <Link href="/" className="btn btn-quiet">
+              <ArrowLeft size={18} aria-hidden="true" />
+              Chọn ảnh khác
+            </Link>
+          </>
+        )}
       </header>
 
-      <main className="editor-main">
+      <Content className="editor-main">
         <section className="stage" aria-label="Xem trước">
           {imgError ? (
             <p className="stage-error">Không tải được ảnh. Kiểm tra mạng rồi tải lại trang.</p>
@@ -72,7 +84,7 @@ export function Editor({ id }: { id: string }) {
         </section>
 
         <aside className="panel">
-          <h1 className="panel-title">{tpl.name}</h1>
+          {!onClose && <h1 className="panel-title">{tpl.name}</h1>}
           <FieldPanel
             tpl={tpl}
             fields={fields}
@@ -85,7 +97,7 @@ export function Editor({ id }: { id: string }) {
           />
           <ExportBar tpl={tpl} img={img} fields={fields} />
         </aside>
-      </main>
+      </Content>
     </div>
   );
 }

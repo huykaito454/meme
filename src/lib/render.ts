@@ -4,14 +4,18 @@ import {
   FONT_ASCENT,
   innerBox,
   layoutText,
-  MIN_FONT_RATIO,
   STROKE_RATIO,
 } from "./layout";
 import type { FieldState, TemplateDef } from "./types";
 
-export const MEME_FONT = '"Anton"';
+const MEME_FONT = '"Anton"';
 
 const fontAt = (size: number) => `${size}px ${MEME_FONT}`;
+
+export function loadMemeFont() {
+  // Anton is split into Latin and Vietnamese subsets.
+  return document.fonts.load(fontAt(40), "AỔ").catch(() => undefined);
+}
 
 /**
  * Draws the template image and every field's text onto a canvas sized
@@ -25,22 +29,19 @@ export function drawMeme(
   fields: FieldState[],
   scale: number,
 ): void {
-  const width = tpl.width * scale;
-  const height = tpl.height * scale;
-  ctx.drawImage(img, 0, 0, width, height);
+  ctx.drawImage(img, 0, 0, tpl.width * scale, tpl.height * scale);
 
   for (const field of fields) {
     const text = field.text.toLocaleUpperCase("vi");
     if (!text.trim()) continue;
 
-    const box = toPixels(field.box, width, height);
+    const box = toPixels(field.box, tpl.width, tpl.height);
     const measure = (s: string, size: number) => {
       ctx.font = fontAt(size);
       return ctx.measureText(s).width;
     };
     const layout = layoutText(text, box.w, box.h, {
-      maxFontSize: field.maxFontSize * width,
-      minFontSize: MIN_FONT_RATIO * width,
+      maxFontSize: field.maxFontSize * tpl.width,
       measure,
     });
     if (!layout.lines.length) continue;
@@ -56,6 +57,7 @@ export function drawMeme(
     const firstBaseline = blockTop + FONT_ASCENT * layout.fontSize;
 
     ctx.save();
+    ctx.scale(scale, scale);
     ctx.beginPath();
     ctx.rect(box.x, box.y, box.w, box.h);
     ctx.clip();

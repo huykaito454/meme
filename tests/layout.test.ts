@@ -4,12 +4,13 @@ import { blockHeight, FONT_ASCENT, FONT_DESCENT, innerBox, LINE_HEIGHT, layoutTe
 const seg = new Intl.Segmenter("vi", { granularity: "grapheme" });
 const graphemes = (s: string) => [...seg.segment(s)].length;
 const measure = (s: string, f: number) => graphemes(s) * f * 0.5;
-const opts = { maxFontSize: 40, minFontSize: 10, measure };
+const opts = { maxFontSize: 40, measure };
 
 function expectFits(text: string, w: number, h: number) {
   const r = layoutText(text, w, h, opts);
   const inner = innerBox(w, h);
   for (const line of r.lines) expect(measure(line, r.fontSize)).toBeLessThanOrEqual(inner.w + 1e-9);
+  expect(blockHeight(r.lines.length, r.fontSize)).toBeLessThanOrEqual(inner.h + 1e-9);
   return { r, inner };
 }
 
@@ -63,8 +64,11 @@ describe("layoutText", () => {
     expect(r.lines.join("")).toBe(text);
   });
 
-  it("falls back to the min font size when nothing fits", () => {
-    const r = layoutText("CHỮ ".repeat(300), 100, 40, opts);
-    expect(r.fontSize).toBe(10);
+  it("fits every word even when the caption needs a font size below one pixel", () => {
+    const text = Array(300).fill("CHỮ").join("\n");
+    const { r } = expectFits(text, 100, 40);
+    expect(r.fontSize).toBeGreaterThan(0);
+    expect(r.fontSize).toBeLessThan(1);
+    expect(r.lines.join("\n")).toBe(text);
   });
 });

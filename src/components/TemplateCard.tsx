@@ -3,10 +3,26 @@ import Link from "next/link";
 import { thumbSrc } from "@/lib/templates";
 import type { TemplateDef } from "@/lib/types";
 
-export function TemplateCard({ tpl, priority = false }: { tpl: TemplateDef; priority?: boolean }) {
+type Props = {
+  tpl: TemplateDef;
+  priority?: boolean;
+  onOpen: (opener: HTMLAnchorElement) => void;
+};
+
+export function TemplateCard({ tpl, priority = false, onOpen }: Props) {
   const height = Math.round((400 * tpl.height) / tpl.width);
   return (
-    <Link href={`/edit/${tpl.id}/`} className="card">
+    <Link
+      href={`/edit/${tpl.id}/`}
+      className="card"
+      prefetch={false}
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        onOpen(event.currentTarget);
+      }}
+    >
       <Image
         src={thumbSrc(tpl.id)}
         alt=""

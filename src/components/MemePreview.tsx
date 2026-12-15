@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { moveBox } from "@/lib/geometry";
-import { drawMeme, MEME_FONT } from "@/lib/render";
+import { drawMeme, loadMemeFont } from "@/lib/render";
 import type { Box, FieldState, TemplateDef } from "@/lib/types";
 
 type Props = {
@@ -46,10 +46,7 @@ export function MemePreview({ tpl, img, fields, labels, selectedId, onSelect, on
 
   useEffect(() => {
     let alive = true;
-    document.fonts
-      .load(`40px ${MEME_FONT}`)
-      .then(() => document.fonts.ready)
-      .then(() => alive && setFontsReady(true));
+    loadMemeFont().then(() => alive && setFontsReady(true));
     return () => {
       alive = false;
     };
@@ -63,7 +60,7 @@ export function MemePreview({ tpl, img, fields, labels, selectedId, onSelect, on
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round((cssWidth * dpr * tpl.height) / tpl.width);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawMeme(ctx, img, tpl, fields, canvas.width / tpl.width);
+    drawMeme(ctx, img, tpl, fontsReady ? fields : [], canvas.width / tpl.width);
   }, [img, cssWidth, fields, tpl, fontsReady]);
 
   function handlePointerDown(e: React.PointerEvent<HTMLButtonElement>, field: FieldState) {

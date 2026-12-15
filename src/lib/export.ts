@@ -1,4 +1,4 @@
-import { drawMeme, MEME_FONT } from "./render";
+import { drawMeme, loadMemeFont } from "./render";
 import type { FieldState, TemplateDef } from "./types";
 
 type ClipboardLike = Pick<Clipboard, "write">;
@@ -24,8 +24,7 @@ export async function renderFull(
   img: HTMLImageElement,
   fields: FieldState[],
 ): Promise<Blob> {
-  await document.fonts.load(`40px ${MEME_FONT}`);
-  await document.fonts.ready;
+  await loadMemeFont();
   await img.decode();
   const canvas = document.createElement("canvas");
   canvas.width = tpl.width;

@@ -3,7 +3,7 @@ const COUNT = 80;
 const DURATION_MS = 1400;
 
 /** A short paper-confetti burst from `origin` (viewport px). Skipped when motion is reduced. */
-export function confetti(origin?: { x: number; y: number }): void {
+export function confetti(origin?: { x: number; y: number; container?: HTMLElement | null }): void {
   if (typeof window === "undefined") return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -20,7 +20,7 @@ export function confetti(origin?: { x: number; y: number }): void {
   });
   canvas.width = window.innerWidth * dpr;
   canvas.height = window.innerHeight * dpr;
-  document.body.appendChild(canvas);
+  (origin?.container ?? document.body).appendChild(canvas);
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas.remove();
   ctx.scale(dpr, dpr);

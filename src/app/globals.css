@@ -79,23 +79,27 @@ a {
 }
 
 .grid {
-  display: grid;
-  gap: clamp(20px, 3vw, 32px);
-  grid-template-columns: 1fr;
+  column-count: 1;
+  column-gap: clamp(16px, 2.4vw, 26px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.grid > li {
+  break-inside: avoid;
+  padding-bottom: clamp(14px, 1.7vw, 20px);
+}
+
 @media (min-width: 600px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    column-count: 2;
   }
 }
 
 @media (min-width: 960px) {
   .grid {
-    grid-template-columns: repeat(3, 1fr);
+    column-count: 3;
   }
 }
 
@@ -230,6 +234,67 @@ a {
 
 .editor-logo {
   font-size: 2.5rem;
+}
+
+html:has(.editor-dialog[open], .overlay[open]) {
+  overflow: hidden;
+}
+
+.editor-dialog {
+  width: min(1120px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.editor-dialog::backdrop {
+  background: rgb(20 20 20 / 65%);
+}
+
+.editor-dialog .editor-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-bottom: 8px;
+  background: var(--paper);
+}
+
+.editor-dialog .panel-title {
+  margin: 0;
+}
+
+.editor-close {
+  flex: 0 0 44px;
+  padding: 0;
+}
+
+@media (max-width: 899px) {
+  .editor-dialog {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .editor-dialog .stage {
+    top: 84px;
+  }
+
+  .editor-dialog .preview {
+    width: min(100%, calc((100dvh - 220px) * var(--ratio)));
+  }
 }
 
 .btn-quiet {
@@ -514,13 +579,21 @@ a {
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   gap: 12px;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
   background: rgba(20, 20, 20, 0.94);
   color: #fff;
+}
+
+.overlay[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .overlay-head {

@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { staticParams, templateMetadata } from "@/lib/meta";
+import { TEMPLATES } from "@/lib/templates";
 
 describe("page metadata", () => {
   it("lists one static page per template", () => {
-    const params = staticParams();
-    expect(params).toHaveLength(3);
-    expect(params).toContainEqual({ id: "this-is-fine" });
+    expect(staticParams().map(({ id }) => id)).toEqual(TEMPLATES.map(({ id }) => id));
   });
 
   it("gives each template page a Vietnamese title and a link preview image", () => {

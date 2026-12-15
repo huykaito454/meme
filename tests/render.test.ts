@@ -12,6 +12,7 @@ const seg = new Intl.Segmenter("vi", { granularity: "grapheme" });
 function fakeCtx() {
   const calls: Call[] = [];
   const rec = (op: string) => (...args: unknown[]) => void calls.push({ op, args });
+  let scale = 1;
   const ctx = {
     font: "10px sans-serif",
     fillStyle: "",
@@ -26,12 +27,18 @@ function fakeCtx() {
     },
     drawImage: rec("drawImage"),
     save: rec("save"),
-    restore: rec("restore"),
+    restore() {
+      scale = 1;
+      rec("restore")();
+    },
+    scale(x: number) {
+      scale *= x;
+    },
     beginPath: rec("beginPath"),
     rect: rec("rect"),
     clip: rec("clip"),
-    fillText(...args: unknown[]) {
-      calls.push({ op: "fillText", args: [...args, parseFloat(this.font), this.textBaseline] });
+    fillText(text: string, x: number, y: number) {
+      calls.push({ op: "fillText", args: [text, x * scale, y * scale, parseFloat(this.font) * scale, this.textBaseline] });
     },
     strokeText: rec("strokeText"),
   };
@@ -67,18 +74,27 @@ describe("drawMeme", () => {
     expect(x).toBeLessThanOrEqual(0.92 * 1254 * 0.5);
   });
 
-  it("scales every text position with the canvas so preview matches export", () => {
-    const tpl = getTemplate("distracted-boyfriend")!;
-    const fields = withText(tpl, "Framework mới ra", "Lập trình viên", "Code đang chạy ổn định");
+  it("draws the entire long Vietnamese caption with matching preview and export layouts", () => {
+    const tpl = getTemplate("two-buttons")!;
+    const caption = Array(120).fill("ỔN ỮẪ NGỪỴ").join(" ");
+    const fields = withText(tpl, caption);
     const at = (scale: number) =>
-      draw(tpl, fields, scale).filter((c) => c.op === "fillText").map((c) => c.args as [string, number, number]);
+      draw(tpl, fields, scale).filter((c) => c.op === "fillText").map((c) => c.args as [string, number, number, number]);
     const full = at(1);
-    const half = at(0.5);
-    expect(half.map((c) => c[0])).toEqual(full.map((c) => c[0]));
-    half.forEach(([, x, y], i) => {
-      expect(Math.abs(x - full[i][1] / 2)).toBeLessThanOrEqual(1);
-      expect(Math.abs(y - full[i][2] / 2)).toBeLessThanOrEqual(1);
+    const previewScale = 0.37;
+    const preview = at(previewScale);
+    expect(full.map(([line]) => line).join(" ")).toBe(caption);
+    expect(preview.map(([line]) => line)).toEqual(full.map(([line]) => line));
+    preview.forEach(([, x, y, fontSize], i) => {
+      expect(x).toBeCloseTo(full[i][1] * previewScale);
+      expect(y).toBeCloseTo(full[i][2] * previewScale);
+      expect(fontSize).toBeCloseTo(full[i][3] * previewScale);
     });
+    const { y, h } = fields[0].box;
+    const first = full[0];
+    const last = full[full.length - 1];
+    expect(first[2] - FONT_ASCENT * first[3]).toBeGreaterThanOrEqual(y * tpl.height);
+    expect(last[2] + FONT_DESCENT * last[3]).toBeLessThanOrEqual((y + h) * tpl.height);
   });
 
   it("outlines outline-style text before filling it", () => {

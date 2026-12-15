@@ -1,7 +1,5 @@
 import type { LayoutResult } from "./types";
 
-/** Smallest font size, as a ratio of the image width. */
-export const MIN_FONT_RATIO = 0.02;
 /** Baseline-to-baseline distance as a multiple of the font size. */
 export const LINE_HEIGHT = 1.3;
 /**
@@ -20,7 +18,6 @@ export type Measure = (text: string, fontSize: number) => number;
 
 export interface LayoutOptions {
   maxFontSize: number;
-  minFontSize: number;
   measure: Measure;
 }
 
@@ -71,7 +68,7 @@ function wrap(text: string, fontSize: number, maxW: number, measure: Measure): s
       } else {
         const chunks = breakWord(word, fontSize, maxW, measure);
         line = chunks.pop() ?? "";
-        lines.push(...chunks);
+        for (const chunk of chunks) lines.push(chunk);
       }
     }
     if (line) lines.push(line);
@@ -88,7 +85,7 @@ export function layoutText(
   text: string,
   boxW: number,
   boxH: number,
-  { maxFontSize, minFontSize, measure }: LayoutOptions,
+  { maxFontSize, measure }: LayoutOptions,
 ): LayoutResult {
   const result = (fontSize: number, lines: string[]): LayoutResult => ({
     fontSize,
@@ -98,13 +95,26 @@ export function layoutText(
   if (!text.trim()) return result(maxFontSize, []);
 
   const inner = innerBox(boxW, boxH);
-  const min = Math.min(minFontSize, maxFontSize);
-  let size = maxFontSize;
-  while (size > min) {
+  if (inner.w <= 0 || inner.h <= 0 || maxFontSize <= 0) return result(0, []);
+
+  function fit(size: number): LayoutResult | undefined {
     const lines = wrap(text, size, inner.w, measure);
     const fitsWidth = lines.every((l) => measure(l, size) <= inner.w);
     if (fitsWidth && blockHeight(lines.length, size) <= inner.h) return result(size, lines);
-    size = Math.max(min, Math.ceil(size) - 1);
   }
-  return result(min, wrap(text, min, inner.w, measure));
+
+  const atMax = fit(maxFontSize);
+  if (atMax) return atMax;
+
+  let best = result(0, []);
+  let upper = maxFontSize;
+  // Keep a layout that fits at every step, including sizes below one pixel.
+  while (upper - best.fontSize > best.fontSize * 0.005) {
+    const size = (best.fontSize + upper) / 2;
+    if (size === best.fontSize || size === upper) break;
+    const candidate = fit(size);
+    if (candidate) best = candidate;
+    else upper = size;
+  }
+  return best;
 }

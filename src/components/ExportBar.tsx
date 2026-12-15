@@ -24,7 +24,7 @@ const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)
 
 function burstFrom(e: React.MouseEvent<HTMLElement>) {
   const r = e.currentTarget.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top };
+  return { x: r.left + r.width / 2, y: r.top, container: e.currentTarget.closest("dialog") };
 }
 
 export function ExportBar({ tpl, img, fields }: Props) {
