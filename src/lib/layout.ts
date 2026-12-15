@@ -1,0 +1,97 @@
+import type { LayoutResult } from "./types";
+
+/** Smallest font size, as a ratio of the image width. */
+export const MIN_FONT_RATIO = 0.02;
+/** Line height as a multiple of the font size (room for stacked Vietnamese marks). */
+export const LINE_HEIGHT = 1.2;
+/** Inner padding of a box, as a ratio of the box height. */
+export const PADDING_RATIO = 0.06;
+/** Outline thickness as a ratio of the font size. */
+export const STROKE_RATIO = 0.08;
+
+export type Measure = (text: string, fontSize: number) => number;
+
+export interface LayoutOptions {
+  maxFontSize: number;
+  minFontSize: number;
+  measure: Measure;
+}
+
+const segmenter = new Intl.Segmenter("vi", { granularity: "grapheme" });
+
+export function innerBox(boxW: number, boxH: number) {
+  const pad = PADDING_RATIO * boxH;
+  return { w: Math.max(boxW - 2 * pad, 0), h: Math.max(boxH - 2 * pad, 0), pad };
+}
+
+/** Splits a word that is wider than the line into chunks, never inside a grapheme. */
+function breakWord(word: string, fontSize: number, maxW: number, measure: Measure): string[] {
+  const chunks: string[] = [];
+  let current = "";
+  for (const { segment } of segmenter.segment(word)) {
+    const next = current + segment;
+    if (current && measure(next, fontSize) > maxW) {
+      chunks.push(current);
+      current = segment;
+    } else {
+      current = next;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+function wrap(text: string, fontSize: number, maxW: number, measure: Measure): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (measure(candidate, fontSize) <= maxW) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      if (measure(word, fontSize) <= maxW) {
+        line = word;
+      } else {
+        const chunks = breakWord(word, fontSize, maxW, measure);
+        line = chunks.pop() ?? "";
+        lines.push(...chunks);
+      }
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+/**
+ * The one layout rule shared by preview and export: wrap the text and pick
+ * the largest font size (≤ maxFontSize) at which every line fits the box.
+ * All values are pixels. The text is drawn as given (upper-casing happens before).
+ */
+export function layoutText(
+  text: string,
+  boxW: number,
+  boxH: number,
+  { maxFontSize, minFontSize, measure }: LayoutOptions,
+): LayoutResult {
+  const result = (fontSize: number, lines: string[]): LayoutResult => ({
+    fontSize,
+    lines,
+    lineHeight: fontSize * LINE_HEIGHT,
+  });
+  if (!text.trim()) return result(maxFontSize, []);
+
+  const inner = innerBox(boxW, boxH);
+  const min = Math.min(minFontSize, maxFontSize);
+  let size = maxFontSize;
+  while (size > min) {
+    const lines = wrap(text, size, inner.w, measure);
+    const fitsWidth = lines.every((l) => measure(l, size) <= inner.w);
+    if (fitsWidth && lines.length * size * LINE_HEIGHT <= inner.h) return result(size, lines);
+    size = Math.max(min, Math.ceil(size) - 1);
+  }
+  return result(min, wrap(text, min, inner.w, measure));
+}

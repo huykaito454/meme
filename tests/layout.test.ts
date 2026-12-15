@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { innerBox, LINE_HEIGHT, layoutText } from "@/lib/layout";
+
+const seg = new Intl.Segmenter("vi", { granularity: "grapheme" });
+const graphemes = (s: string) => [...seg.segment(s)].length;
+const measure = (s: string, f: number) => graphemes(s) * f * 0.5;
+const opts = { maxFontSize: 40, minFontSize: 10, measure };
+
+function expectFits(text: string, w: number, h: number) {
+  const r = layoutText(text, w, h, opts);
+  const inner = innerBox(w, h);
+  for (const line of r.lines) expect(measure(line, r.fontSize)).toBeLessThanOrEqual(inner.w + 1e-9);
+  return { r, inner };
+}
+
+describe("layoutText", () => {
+  it("returns no lines for empty or blank text", () => {
+    expect(layoutText("", 200, 100, opts).lines).toEqual([]);
+    expect(layoutText("   \n ", 200, 100, opts).lines).toEqual([]);
+  });
+
+  it("keeps short text at the max font size", () => {
+    const r = layoutText("HI", 400, 200, opts);
+    expect(r.fontSize).toBe(40);
+    expect(r.lines).toEqual(["HI"]);
+    expect(r.lineHeight).toBeCloseTo(40 * LINE_HEIGHT);
+  });
+
+  it("wraps and shrinks long text to fit the box", () => {
+    const { r, inner } = expectFits("MỘT CÂU RẤT DÀI ĐỂ THỬ XEM CHỮ CÓ TỰ XUỐNG DÒNG KHÔNG", 200, 120);
+    expect(r.fontSize).toBeLessThan(40);
+    expect(r.lines.length).toBeGreaterThan(1);
+    expect(r.lines.length * r.lineHeight).toBeLessThanOrEqual(inner.h + 1e-9);
+  });
+
+  it("keeps the user's own line breaks", () => {
+    expect(layoutText("A\nB", 400, 400, opts).lines).toEqual(["A", "B"]);
+  });
+
+  it("breaks a single very long word by character", () => {
+    const { r } = expectFits("X".repeat(200), 200, 100);
+    expect(r.lines.length).toBeGreaterThan(1);
+    for (const line of r.lines) expect(line.length).toBeGreaterThan(0);
+    expect(r.lines.join("")).toBe("X".repeat(200));
+  });
+
+  it("never splits a Vietnamese diacritic from its letter", () => {
+    const text = "ỔNMÀỮNGẪUỔNMÀỮNGẪU".normalize("NFD");
+    const r = layoutText(text, 60, 200, opts);
+    expect(r.lines.length).toBeGreaterThan(1);
+    for (const line of r.lines) expect(line).not.toMatch(/^\p{M}/u);
+    expect(r.lines.join("")).toBe(text);
+  });
+
+  it("falls back to the min font size when nothing fits", () => {
+    const r = layoutText("CHỮ ".repeat(300), 100, 40, opts);
+    expect(r.fontSize).toBe(10);
+  });
+});
