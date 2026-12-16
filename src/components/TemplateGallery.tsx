@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PEOPLE, type PersonId } from "@/lib/people";
-import { TEMPLATES } from "@/lib/templates";
+import { PUBLISHED_TEMPLATES } from "@/lib/templates";
 import type { TemplateDef } from "@/lib/types";
 import { Editor } from "./Editor";
 import { TemplateCard } from "./TemplateCard";
 
-const peopleWithTemplates = PEOPLE.filter(({ id }) => TEMPLATES.some((template) => template.person === id));
+const peopleWithTemplates = PEOPLE.filter(({ id }) => PUBLISHED_TEMPLATES.some((template) => template.person === id));
 
 export function TemplateGallery() {
   const [person, setPerson] = useState<PersonId | null>(null);
@@ -15,7 +15,9 @@ export function TemplateGallery() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLAnchorElement>(null);
   const startedOnBackdrop = useRef(false);
-  const visibleTemplates = person ? TEMPLATES.filter((template) => template.person === person) : TEMPLATES;
+  const visibleTemplates = person
+    ? PUBLISHED_TEMPLATES.filter((template) => template.person === person)
+    : PUBLISHED_TEMPLATES;
 
   useEffect(() => {
     const dialog = dialogRef.current;

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { getTemplate, ogSrc, TEMPLATES } from "./templates";
+import { getPublishedTemplate, ogSrc, PUBLISHED_TEMPLATES } from "./templates";
 
 export function staticParams(): { id: string }[] {
-  return TEMPLATES.map((t) => ({ id: t.id }));
+  return PUBLISHED_TEMPLATES.map((t) => ({ id: t.id }));
 }
 
 export function templateMetadata(id: string): Metadata | null {
-  const tpl = getTemplate(id);
+  const tpl = getPublishedTemplate(id);
   if (!tpl) return null;
   const title = `${tpl.name} — meme.`;
   const description = `Ghi chữ lên ảnh "${tpl.name}" rồi copy hoặc tải về. Miễn phí, không cần đăng nhập.`;

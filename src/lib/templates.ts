@@ -1,6 +1,8 @@
 import duyImages from "./duy-images.json";
 import { FAMOUS_TEMPLATES } from "./famous-templates";
+import haoImages from "./hao-images.json";
 import type { PersonId } from "./people";
+import personVisibility from "./person-visibility.json";
 import quangAnhImages from "./quang-anh-images.json";
 import type { TemplateDef } from "./types";
 
@@ -1355,10 +1357,17 @@ export const TEMPLATES: TemplateDef[] = [
   ...GIA_TEMPLATES.map((template): TemplateDef => ({ ...template, person: "gia" })),
   ...personTemplates("quang-anh", quangAnhImages),
   ...personTemplates("duy", duyImages),
+  ...personTemplates("hao", haoImages),
 ];
+
+export const PUBLISHED_TEMPLATES = TEMPLATES.filter(({ person }) => !person || personVisibility[person]);
 
 export function getTemplate(id: string): TemplateDef | undefined {
   return TEMPLATES.find((t) => t.id === id);
+}
+
+export function getPublishedTemplate(id: string): TemplateDef | undefined {
+  return PUBLISHED_TEMPLATES.find((template) => template.id === id);
 }
 
 export const imageSrc = (id: string) => `/templates/${id}.webp`;
